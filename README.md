@@ -4,10 +4,10 @@ monotone X1 is a faithful attempt to recreate the UI and sound of the 70's analo
 
 ## Features
 
-* **All synth controls created with JUCE, based on the original Hardware design.
-* **Sound engine fine-tuned while directly comparing it to the original Hardware’s output.
-* **Large and clearly visible preset display with inline Preset-Name Editor.
-* **Easily share and load presets.
+* All synth controls created with JUCE, based on the original Hardware design.
+* Sound engine fine-tuned while directly comparing it to the original Hardware’s output.
+* Large and clearly visible preset display with inline Preset-Name Editor.
+* Easily share and load presets.
 
 ---
 
