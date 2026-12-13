@@ -3,8 +3,7 @@ Monophonic Bass-Synthesizer virtual Instrument
 
 <img width="1280" height="562" alt="monotoneX1_Screenshot_1280" src="https://github.com/user-attachments/assets/d76c9d54-ff49-44aa-a905-8340daa45dcb" />
 <br/><br/>
-monotone X1 is a faithful attempt to recreate the UI and sound of the 70's analog synth "Jen Synthetone SX-2000" as a VST3 / AU plugin & standalone app.
-I have one of them for many years and I always thought about reworking and upgrading it, since it has no MIDI, the faders are quite stiff and the they key-bed is using really basic technology that wore out over the nearly 50 years of its existence.
+monotone X1 is a faithful attempt to recreate the UI and sound of the 70's analog synth "Jen Synthetone SX-2000". I have one of them for many years and I always thought about reworking and upgrading it, since it has no MIDI, the faders are quite stiff and the key-bed is using really basic technology that wore out over the nearly 50 years of existence.<br/>
 With my average coding knowledge, some art creation skills and the help of AI, my dream finally came true. Even though in a different way. 
 
 ## Features
