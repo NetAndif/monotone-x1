@@ -331,13 +331,38 @@ namespace monotone_x1
             return idx >= 0 && idx < static_cast<int> (slots.size());
         }
 
-        static juce::File getBankFile()
+        static juce::File getPresetDirectory()
         {
+           #if JUCE_MAC
+            auto dir = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+                           .getChildFile ("Application Support")
+                           .getChildFile ("MonotoneX1");
+           #else
             auto dir = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
                            .getChildFile ("NetAndif")
                            .getChildFile ("MonotoneX1");
+           #endif
+
             dir.createDirectory();
-            return dir.getChildFile ("presets_bank.xml");
+            return dir;
+        }
+
+        static juce::File getBankFile()
+        {
+            const auto targetDir  = getPresetDirectory();
+            const auto targetFile = targetDir.getChildFile ("presets_bank.xml");
+
+           #if JUCE_MAC
+            const auto legacyFile = juce::File::getSpecialLocation (juce::File::userApplicationDataDirectory)
+                                        .getChildFile ("NetAndif")
+                                        .getChildFile ("MonotoneX1")
+                                        .getChildFile ("presets_bank.xml");
+
+            if (! targetFile.existsAsFile() && legacyFile.existsAsFile())
+                legacyFile.copyFileTo (targetFile);
+           #endif
+
+            return targetFile;
         }
 
         juce::AudioProcessorValueTreeState& apvts;

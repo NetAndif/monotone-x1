@@ -34,7 +34,16 @@ jobs:
             libfontconfig1-dev libcurl4-openssl-dev libgtk-3-dev
 
       - name: Configure CMake
-        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+        shell: bash
+        run: |
+          ARGS=(-B build -DCMAKE_BUILD_TYPE=Release)
+          if [ "${{ matrix.os }}" = "macos-latest" ]; then
+            ARGS+=(
+              -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+              -DCMAKE_OSX_ARCHITECTURES=arm64
+            )
+          fi
+          cmake "${ARGS[@]}"
 
       - name: Build Plugin
         run: cmake --build build --config Release --parallel
