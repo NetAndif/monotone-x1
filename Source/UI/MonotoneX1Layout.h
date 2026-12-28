@@ -21,6 +21,8 @@ namespace monotone_x1::ui
         static inline const juce::Rectangle<float> btnSettings       { 985.28809f,  34.888058f, 44.52388f,  46.023884f };
         static inline const juce::Rectangle<float> btnMidiLearn      { 1061.988f,   33.98806f,  44.52388f,  46.02388f  };
         static inline const juce::Rectangle<float> btnPresetFolder   { 1142.7721f,  33.999134f, 44.501732f, 46.001732f };
+        static inline const juce::Rectangle<float> keyboardMonitor { 60.0f, 120.0f, 1158.0f, 148.0f };
+
 
         // Switches (left panel)
         static inline const juce::Rectangle<float> swWaveform      { 114.53809f,  365.33807f, 12.523825f, 69.523827f };

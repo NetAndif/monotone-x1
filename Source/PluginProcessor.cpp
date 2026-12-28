@@ -95,6 +95,9 @@ void MonotoneX1AudioProcessor::prepareToPlay (double sampleRate, int samplesPerB
 void MonotoneX1AudioProcessor::releaseResources()
 {
     synthEngine.reset();
+    #if defined(MONOTONE_X1_ENABLE_KEYBOARD) && MONOTONE_X1_ENABLE_KEYBOARD
+        clearMonitorNotes();
+    #endif
 }
 
 #if ! JucePlugin_PreferredChannelConfigurations
@@ -111,6 +114,26 @@ void MonotoneX1AudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, j
 
     for (auto i = getTotalNumInputChannels(); i < getTotalNumOutputChannels(); ++i)
         buffer.clear (i, 0, buffer.getNumSamples());
+
+   #if defined(MONOTONE_X1_ENABLE_KEYBOARD) && MONOTONE_X1_ENABLE_KEYBOARD
+    for (const auto metadata : midiMessages)
+    {
+        const auto msg = metadata.getMessage();
+        if (msg.isNoteOn() && msg.getVelocity() > 0)
+        {
+            monitorNotes[static_cast<size_t> (msg.getNoteNumber())].store (
+                static_cast<uint8_t> (juce::jlimit (1, 127, static_cast<int> (msg.getVelocity()))),
+                std::memory_order_release);
+        }
+        else if (msg.isNoteOff() || msg.isNoteOn() || msg.isAllNotesOff() || msg.isAllSoundOff())
+        {
+            if (msg.isNoteOff() || msg.isNoteOn())
+                monitorNotes[static_cast<size_t> (msg.getNoteNumber())].store (0, std::memory_order_release);
+            else
+                clearMonitorNotes();
+        }
+    }
+   #endif
 
     synthEngine.renderBlock (buffer, midiMessages);
 }

@@ -9,6 +9,9 @@
 #include "UI/SlideSwitch.h"
 #include "UI/MetalToggleSwitch.h"
 #include "UI/SxFaderLookAndFeel.h"
+#if defined(MONOTONE_X1_ENABLE_KEYBOARD) && MONOTONE_X1_ENABLE_KEYBOARD
+ #include "UI/KeyboardMonitor.h"
+#endif
 
 class MonotoneX1AudioProcessorEditor : public juce::AudioProcessorEditor,
                                       private juce::Timer
@@ -67,6 +70,7 @@ private:
     void cycleOctave (bool reverse);
     void cycleMidiChannel (bool reverse);
     void openAudioMidiOptions();
+    void applyUiScale (double newScale);
     void exportCurrentPresetToFile();
     void importPresetIntoCurrentSlot();
 
@@ -101,6 +105,12 @@ private:
     juce::TextButton btnSettings;
     juce::TextButton btnMidiLearn;
     juce::TextButton btnPresetFolder;
+
+    #if defined(MONOTONE_X1_ENABLE_KEYBOARD) && MONOTONE_X1_ENABLE_KEYBOARD
+        std::unique_ptr<monotone_x1::ui::KeyboardMonitor> keyboardMonitor;
+    #endif
+
+    double currentUiScale = 1.0;
 
     std::unique_ptr<juce::FileChooser> activeFileChooser;
 

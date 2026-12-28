@@ -5,6 +5,11 @@
 #include "Parameters/ParameterIDs.h"
 #include "DSP/MonotoneSynthEngine.h"
 #include "PresetManager.h"
+#if defined(MONOTONE_X1_ENABLE_KEYBOARD) && MONOTONE_X1_ENABLE_KEYBOARD
+ #include <array>
+ #include <atomic>
+ #include <cstdint>
+#endif
 
 class MonotoneX1AudioProcessor : public juce::AudioProcessor
 {
@@ -43,6 +48,26 @@ public:
     juce::UndoManager undoManager;
     juce::AudioProcessorValueTreeState apvts;
     monotone_x1::PresetManager presetManager;
+
+    #if defined(MONOTONE_X1_ENABLE_KEYBOARD) && MONOTONE_X1_ENABLE_KEYBOARD
+    public:
+        uint8_t getMonitorNoteVelocity (int midiNote) const noexcept
+        {
+            if (midiNote < 0 || midiNote >= 128)
+                return 0;
+
+            return monitorNotes[static_cast<size_t> (midiNote)].load (std::memory_order_acquire);
+        }
+
+        void clearMonitorNotes() noexcept
+        {
+            for (auto& note : monitorNotes)
+                note.store (0, std::memory_order_release);
+        }
+
+    private:
+     std::array<std::atomic<uint8_t>, 128> monitorNotes {};
+    #endif
 
 private:
     static std::vector<const char*> getPresetParameterIds();

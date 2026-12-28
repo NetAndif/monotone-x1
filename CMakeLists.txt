@@ -56,6 +56,8 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/Assets/icon.png")
     )
 endif()
 
+option(MONOTONE_X1_ENABLE_KEYBOARD "Enable read-only MIDI note monitor keyboard" ON)
+
 juce_add_plugin(monotoneX1
     COMPANY_NAME "NetAndif"
     IS_SYNTH TRUE
@@ -123,3 +125,13 @@ target_compile_definitions(monotoneX1
         JUCE_WEB_BROWSER=0
         JUCE_USE_CURL=0
 )
+target_compile_definitions(monotoneX1 PRIVATE
+    MONOTONE_X1_ENABLE_KEYBOARD=$<BOOL:${MONOTONE_X1_ENABLE_KEYBOARD}>
+)
+
+if(MONOTONE_X1_ENABLE_KEYBOARD)
+    target_sources(monotoneX1 PRIVATE
+        Source/UI/KeyboardMonitor.h
+        Source/UI/KeyboardMonitor.cpp
+    )
+endif()

@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include <cmath>
 
 #if __has_include ("BinaryData.h")
  #include "BinaryData.h"
@@ -31,6 +32,49 @@ namespace
         monotone_x1::params::vcaDecay,
         monotone_x1::params::masterVolume
     };
+
+    constexpr std::array<double, 4> kUiScalePresets { 0.50, 0.75, 1.00, 1.25 };
+
+    juce::PropertiesFile::Options makeMonotonePropsOptions()
+    {
+        juce::PropertiesFile::Options opts;
+        opts.applicationName     = "MonotoneX1";
+        opts.filenameSuffix      = "settings";
+        opts.folderName          = "NetAndif/MonotoneX1";
+        opts.osxLibrarySubFolder = "Application Support";
+        opts.storageFormat       = juce::PropertiesFile::storeAsXML;
+        return opts;
+    }
+
+    double snapUiScale (double raw) noexcept
+    {
+        double best = 1.0;
+        double bestDiff = std::abs (raw - best);
+
+        for (double preset : kUiScalePresets)
+        {
+            const double diff = std::abs (raw - preset);
+            if (diff < bestDiff)
+            {
+                bestDiff = diff;
+                best = preset;
+            }
+        }
+        return best;
+    }
+
+    double loadSavedUiScale()
+    {
+        juce::PropertiesFile props (makeMonotonePropsOptions());
+        return snapUiScale (props.getDoubleValue ("uiScale", 1.0));
+    }
+
+    void saveUiScale (double scale)
+    {
+        juce::PropertiesFile props (makeMonotonePropsOptions());
+        props.setValue ("uiScale", snapUiScale (scale));
+        props.saveIfNeeded();
+    }
 }
 
 MonotoneX1AudioProcessorEditor::MonotoneX1AudioProcessorEditor (MonotoneX1AudioProcessor& p)
@@ -139,7 +183,7 @@ MonotoneX1AudioProcessorEditor::MonotoneX1AudioProcessorEditor (MonotoneX1AudioP
     };
     addAndMakeVisible (btnPresetNext);
 
-    // Settings-Icon: Audio / MIDI Options
+    // Settings-Icon: Audio / MIDI Options & UI-Skalierung
     btnSettings.setAlpha (0.0f);
     btnSettings.setMouseCursor (juce::MouseCursor::PointingHandCursor);
     btnSettings.onClick = [this] { openAudioMidiOptions(); };
@@ -157,10 +201,18 @@ MonotoneX1AudioProcessorEditor::MonotoneX1AudioProcessorEditor (MonotoneX1AudioP
     btnPresetFolder.onClick = [this] { importPresetIntoCurrentSlot(); };
     addAndMakeVisible (btnPresetFolder);
 
+   #if defined(MONOTONE_X1_ENABLE_KEYBOARD) && MONOTONE_X1_ENABLE_KEYBOARD
+    keyboardMonitor = std::make_unique<monotone_x1::ui::KeyboardMonitor> (41, 84);
+    addAndMakeVisible (*keyboardMonitor);
+   #endif
+
     setResizable (true, true);
     setResizeLimits (640, 280, 2560, 1120);
     getConstrainer()->setFixedAspectRatio (1280.0 / 560.0);
-    setSize (1280, 560);
+
+    currentUiScale = loadSavedUiScale();
+    setSize (juce::roundToInt (monotone_x1::ui::LayoutBounds::baseWidth  * currentUiScale),
+             juce::roundToInt (monotone_x1::ui::LayoutBounds::baseHeight * currentUiScale));
 
     updatePresetLabelFont();
     startTimerHz (15);
@@ -169,6 +221,7 @@ MonotoneX1AudioProcessorEditor::MonotoneX1AudioProcessorEditor (MonotoneX1AudioP
 MonotoneX1AudioProcessorEditor::~MonotoneX1AudioProcessorEditor()
 {
     stopTimer();
+    saveUiScale (currentUiScale);
     activeFileChooser.reset();
     presetNameLabel.removeMouseListener (&presetLabelMenuListener);
     btnOctaveCycle.removeMouseListener (&octaveClickListener);
@@ -292,23 +345,98 @@ void MonotoneX1AudioProcessorEditor::cycleMidiChannel (bool reverse)
     }
 }
 
+void MonotoneX1AudioProcessorEditor::applyUiScale (double newScale)
+{
+    const double snapped = snapUiScale (newScale);
+    currentUiScale = snapped;
+
+    setSize (juce::roundToInt (monotone_x1::ui::LayoutBounds::baseWidth  * snapped),
+             juce::roundToInt (monotone_x1::ui::LayoutBounds::baseHeight * snapped));
+
+    saveUiScale (snapped);
+}
+
 void MonotoneX1AudioProcessorEditor::openAudioMidiOptions()
 {
-   #if HAS_STANDALONE_FILTER_WINDOW
-    if (juce::JUCEApplicationBase::isStandaloneApp())
+    enum MenuIds
     {
-        if (auto* holder = juce::StandalonePluginHolder::getInstance())
-        {
-            holder->showAudioSettingsDialog();
-            return;
-        }
-    }
+        idAudioMidiDialog = 1,
+        idDawHostInfo     = 2,
+        idScaleBase       = 100,
+        idAbout           = 200
+    };
+
+    bool isStandalone = false;
+
+   #if HAS_STANDALONE_FILTER_WINDOW
+    isStandalone = juce::JUCEApplicationBase::isStandaloneApp()
+                   && (juce::StandalonePluginHolder::getInstance() != nullptr);
    #endif
 
-    juce::AlertWindow::showMessageBoxAsync (
-        juce::MessageBoxIconType::InfoIcon,
-        "Audio / MIDI Options",
-        "In der DAW werden Audio- und MIDI-Geraete direkt ueber den Host verwaltet.");
+    juce::PopupMenu menu;
+
+    if (isStandalone)
+        menu.addItem (idAudioMidiDialog, "Audio / MIDI Settings...");
+    else
+        menu.addItem (idDawHostInfo, "Audio / MIDI (managed by host)", false, false);
+
+    juce::PopupMenu scaleSubMenu;
+    for (size_t i = 0; i < kUiScalePresets.size(); ++i)
+    {
+        const double scale = kUiScalePresets[i];
+        const int percent = juce::roundToInt (scale * 100.0);
+        const bool isCurrent = std::abs (currentUiScale - scale) < 0.001;
+
+        scaleSubMenu.addItem (idScaleBase + static_cast<int> (i),
+                              juce::String (percent) + "%",
+                              true,
+                              isCurrent);
+    }
+
+    menu.addSeparator();
+    menu.addSubMenu ("UI Scale", scaleSubMenu);
+    menu.addSeparator();
+    menu.addItem (idAbout, "About");
+
+    const auto options = juce::PopupMenu::Options()
+                             .withTargetComponent (&btnSettings);
+
+    juce::Component::SafePointer<MonotoneX1AudioProcessorEditor> safeThis (this);
+
+    menu.showMenuAsync (options, [safeThis] (int result)
+    {
+        if (safeThis == nullptr || result == 0)
+            return;
+
+        if (result == idAudioMidiDialog)
+        {
+           #if HAS_STANDALONE_FILTER_WINDOW
+            if (auto* holder = juce::StandalonePluginHolder::getInstance())
+                holder->showAudioSettingsDialog();
+           #endif
+            return;
+        }
+
+        if (result >= idScaleBase
+            && result < idScaleBase + static_cast<int> (kUiScalePresets.size()))
+        {
+            const double chosen = kUiScalePresets[static_cast<size_t> (result - idScaleBase)];
+            safeThis->applyUiScale (chosen);
+            return;
+        }
+
+        if (result == idAbout)
+        {
+            const juce::String aboutText =
+                "monotone X1, built: " __DATE__ " " __TIME__
+                " by NetAndif (https://www.github.com/NetAndif/monotone-x1)";
+
+            juce::AlertWindow::showMessageBoxAsync (
+                juce::MessageBoxIconType::InfoIcon,
+                "About monotone X1",
+                aboutText);
+        }
+    });
 }
 
 void MonotoneX1AudioProcessorEditor::exportCurrentPresetToFile()
@@ -392,6 +520,22 @@ void MonotoneX1AudioProcessorEditor::timerCallback()
 {
     // Hält Schalter, Preset-Label und LCD-Anzeigen auch bei DAW-Automation / Preset-Wechsel synchron
     syncPresetDisplay (false);
+
+   #if defined(MONOTONE_X1_ENABLE_KEYBOARD) && MONOTONE_X1_ENABLE_KEYBOARD
+    if (keyboardMonitor != nullptr)
+    {
+        bool changed = false;
+        for (int note = 0; note < 128; ++note)
+        {
+            const uint8_t vel = audioProcessor.getMonitorNoteVelocity (note);
+            keyboardMonitor->setNoteState (note, vel > 0, vel);
+            changed = true;
+        }
+        if (changed)
+            keyboardMonitor->repaint();
+    }
+   #endif
+
     repaint();
 }
 
@@ -466,6 +610,13 @@ void MonotoneX1AudioProcessorEditor::resized()
     btnSettings    .setBounds (LayoutBounds::scaleToBounds (LayoutBounds::btnSettings,     area));
     btnMidiLearn   .setBounds (LayoutBounds::scaleToBounds (LayoutBounds::btnMidiLearn,    area));
     btnPresetFolder.setBounds (LayoutBounds::scaleToBounds (LayoutBounds::btnPresetFolder, area));
+
+   #if defined(MONOTONE_X1_ENABLE_KEYBOARD) && MONOTONE_X1_ENABLE_KEYBOARD
+    if (keyboardMonitor != nullptr)
+        keyboardMonitor->setBounds (
+            monotone_x1::ui::LayoutBounds::scaleToBounds (
+                monotone_x1::ui::LayoutBounds::keyboardMonitor, area));
+   #endif
 
     swEnvVca      ->setBounds (LayoutBounds::scaleToBounds (LayoutBounds::swEnvVca,       area).expanded (6, 4));
     swEnvVcf      ->setBounds (LayoutBounds::scaleToBounds (LayoutBounds::swEnvVcf,       area).expanded (6, 4));
