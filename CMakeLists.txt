@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(monotoneX1 VERSION 1.0.0 LANGUAGES C CXX)
+project(monotoneX1 VERSION 1.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -127,6 +127,10 @@ target_compile_definitions(monotoneX1
 )
 target_compile_definitions(monotoneX1 PRIVATE
     MONOTONE_X1_ENABLE_KEYBOARD=$<BOOL:${MONOTONE_X1_ENABLE_KEYBOARD}>
+)
+
+target_compile_definitions(monotoneX1 PRIVATE
+    MONOTONE_VERSION_STRING="${PROJECT_VERSION}"
 )
 
 if(MONOTONE_X1_ENABLE_KEYBOARD)

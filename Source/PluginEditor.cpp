@@ -428,12 +428,10 @@ void MonotoneX1AudioProcessorEditor::openAudioMidiOptions()
         if (result == idAbout)
         {
             const juce::String aboutText =
-                "monotone X1, built: " __DATE__ " " __TIME__
-                " by NetAndif (https://www.github.com/NetAndif/monotone-x1)";
-
+                "monotone X1 v" + juce::String (MONOTONE_VERSION_STRING) + " by NetAndif" + juce::newLine + juce::newLine + "(https://www.github.com/NetAndif/monotone-x1)";
             juce::AlertWindow::showMessageBoxAsync (
                 juce::MessageBoxIconType::InfoIcon,
-                "About monotone X1",
+                "About",
                 aboutText);
         }
     });

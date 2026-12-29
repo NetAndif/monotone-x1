@@ -112,6 +112,8 @@ private:
 
     double currentUiScale = 1.0;
 
+    const juce::String versionString { MONOTONE_VERSION_STRING };
+
     std::unique_ptr<juce::FileChooser> activeFileChooser;
 
     PresetLabelContextMenuListener presetLabelMenuListener { *this };
