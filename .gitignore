@@ -22,6 +22,6 @@ out/
 *.tar.gz
 
 # macOS / Windows / Linux System-Dateien
-.DS_Store
+*.DS_Store
 Thumbs.db
 *~
